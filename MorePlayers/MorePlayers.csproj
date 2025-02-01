@@ -1,0 +1,65 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+    <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')"/>
+    <Import Project="..\Common.props"/>
+    <Import Project="..\UserPaths.props"/>
+    <PropertyGroup>
+        <Configuration Condition=" '$(Configuration)' == '' ">Release</Configuration>
+        <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+        <ProjectGuid>{DA93DAAA-D570-46CB-B625-814B9D842927}</ProjectGuid>
+        <OutputType>Library</OutputType>
+        <AppDesignerFolder>Properties</AppDesignerFolder>
+        <RootNamespace>MorePlayers</RootNamespace>
+        <AssemblyName>MorePlayers</AssemblyName>
+        <TargetFrameworkVersion>v4.6</TargetFrameworkVersion>
+        <FileAlignment>512</FileAlignment>
+        <TargetFramework>net46</TargetFramework>
+        <Nullable>disable</Nullable>
+    </PropertyGroup>
+    <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
+        <PlatformTarget>AnyCPU</PlatformTarget>
+        <DebugType>pdbonly</DebugType>
+        <Optimize>true</Optimize>
+        <OutputPath>bin\Release\</OutputPath>
+        <DefineConstants>TRACE</DefineConstants>
+        <ErrorReport>prompt</ErrorReport>
+        <WarningLevel>4</WarningLevel>
+    </PropertyGroup>
+    <ItemGroup>
+        <Reference Include="System"/>
+        <Reference Include="System.Core"/>
+        <Reference Include="System.Data"/>
+        <Reference Include="System.Xml"/>
+    </ItemGroup>
+    <ItemGroup>
+        <Compile Include="MorePlayersMod.cs"/>
+        <Compile Include="Patch\CharacterButtonPatch.cs"/>
+        <Compile Include="Patch\CharacterSelectPatch.cs"/>
+        <Compile Include="Patch\GamblerPanelPatch.cs" />
+        <Compile Include="Patch\ItemComparisonPanelPatch.cs" />
+        <Compile Include="Patch\LocalizedTextUtilityPatch.cs" />
+        <Compile Include="Patch\LootStaticDataContainerPatch.cs"/>
+        <Compile Include="Patch\MendelPanelPatch.cs" />
+        <Compile Include="Patch\MenuBasePatch.cs"/>
+        <Compile Include="Patch\MorePlayersPatch.cs"/>
+        <Compile Include="Patch\SaveGamePatch.cs"/>
+        <Compile Include="Patch\ScrollHandlerComponentPatch.cs"/>
+        <Compile Include="Patch\StaticPatch.cs"/>
+        <Compile Include="Patch\TalentSelectMenuPatch.cs"/>
+        <Compile Include="Patch\UIManagerPatch.cs"/>
+        <Compile Include="Patch\UIStaticDataContainerPatch.cs"/>
+        <Compile Include="Properties\AssemblyInfo.cs"/>
+        <Compile Include="Resource\MorePlayersResources.cs"/>
+        <Compile Include="Utility\Cooldown.cs" />
+    </ItemGroup>
+    <ItemGroup>
+        <EmbeddedResource Include="Assets\cursor_P3.png"/>
+        <EmbeddedResource Include="Assets\cursor_P4.png"/>
+    </ItemGroup>
+    <ItemGroup>
+        <EmbeddedResource Include="Assets\highlight_P3.png"/>
+        <EmbeddedResource Include="Assets\highlight_P4.png"/>
+    </ItemGroup>
+    <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets"/>
+
+</Project>
