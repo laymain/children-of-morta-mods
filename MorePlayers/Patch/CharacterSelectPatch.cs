@@ -173,7 +173,7 @@ namespace MorePlayers.Patch
             {
                 try
                 {
-                    __result = (PlayerLocalNumber)(player_number.ToPlayerIndex() + 1);
+                    __result = PlayerManager.sSingleton.GetPlayerLocalNumber(player_number);
                     return false;
                 }
                 catch (Exception exception)
@@ -204,7 +204,15 @@ namespace MorePlayers.Patch
                         __result = __instance.HasPlayerSelected(PlayerNumber.P1);
                         return false;
                     }
-                    __result = active_capsule_.pPlayers.All(player => __instance.HasPlayerSelected(((int)player.pLocalNumberOnOwner).ToPlayerNumber()));
+                    for (int playerIndex = 0; playerIndex < active_capsule_.pPlayers.Count; playerIndex++)
+                    {
+                        if (!__instance.HasPlayerSelected(playerIndex.ToPlayerNumber()))
+                        {
+                            __result = false;
+                            return false;
+                        }
+                    }
+                    __result = true;
                     return false;
                 }
                 catch (Exception exception)
@@ -268,6 +276,29 @@ namespace MorePlayers.Patch
             }
         }
 
+        [HarmonyPatch(typeof(CharacterSelect), nameof(CharacterSelect.MenuCameUnderFocus))]
+        private static class CharacterSelect_MenuCameUnderFocus
+        {
+            private static bool Prefix(PlayerLocalNumber player, bool just_pushed, CharacterSelect __instance)
+            {
+                try
+                {
+                    if (player < PlayerLocalNumber.NotLocal)
+                    {
+                        var traverse = Traverse.Create(__instance);
+                        traverse.Method("SetupHighlights", new[] { typeof(bool) }, new object[] { !just_pushed || __instance.pKeepHighlight || __instance.IsSlave() }).GetValue();
+                        traverse.Method("RefreshPlayButton").GetValue();
+                    }
+                    return false;
+                }
+                catch (Exception exception)
+                {
+                    MorePlayersMod.PublicLogger.LogError(exception.ToString());
+                    return true;
+                }
+            }
+        }
+
         [HarmonyPatch(typeof(CharacterSelect), nameof(CharacterSelect.OnActivePlayerCapsuleChanged))]
         private static class CharacterSelect_OnActivePlayerCapsuleChanged
         {
@@ -279,96 +310,67 @@ namespace MorePlayers.Patch
                         return false;
 
                     var traverse = Traverse.Create(__instance);
-                    var active_capsule_ = traverse.Field<PlayersCapsule>("active_capsule_");
                     var buttons_ = traverse.Field<CharacterButton[]>("buttons_").Value;
                     var character_panels_ = traverse.Field<CharacterPanel[]>("character_panels_").Value;
-                    var current_mode_ = traverse.Field<CharacterSelect.Mode>("current_mode_");
                     var force_quit_ = traverse.Field<bool>("force_quit_");
                     var cure_fatigue_parent_go_ = traverse.Field<GameObject>("cure_fatigue_parent_go_").Value;
-                    var setPlayerFocus = traverse.Method("SetPlayerFocus", new[] { typeof(PlayerNumber), typeof(UIElement) });
+                    var cure_fatigue_parent_gos_ = cure_fatigue_parent_go_.GetChildren().ToArray();
+                    var current_mode_ = traverse.Field<CharacterSelect.Mode>("current_mode_");
+                    var previous_mode = current_mode_.Value;
 
-                    active_capsule_.Value = active_capsule;
                     var mode = __instance.GetMode(active_capsule);
-                    if (__instance.pIsShowing && mode == CharacterSelect.Mode.Slave && active_capsule.pPlayers.Count < 2)
+                    current_mode_.Value = mode;
+                    traverse.Field<PlayersCapsule>("active_capsule_").Value = active_capsule;
+
+                    // Was slave and master left
+                    if (mode != previous_mode && previous_mode == CharacterSelect.Mode.Slave || (mode == CharacterSelect.Mode.Slave && active_capsule.pPlayers.Count < 2))
                     {
                         force_quit_.Value = true;
+                        if (__instance.pIsShowing)
+                            traverse.Method("ClearAllSelections").GetValue();
                         __instance.ExitButtonPressed();
                         return false;
                     }
+
                     if (CharacterSelect.Mode.Invalid == mode)
-                    {
-                        current_mode_.Value = mode;
                         return false;
-                    }
-                    if (current_mode_.Value == mode)
-                    {
-                        for (var i = 0; i < active_capsule.pPlayers.Count; i++)
-                        {
-                            var pCharacter = active_capsule.pPlayers[i].pCharacter;
-                            var player_number = i.ToPlayerNumber();
-                            var hasSelectedCharacter = pCharacter != PlayerCharacterEnum.NO_ONE;
-                            foreach (var characterButton in buttons_)
-                                if (characterButton.IsSelectedBy(player_number) && pCharacter != characterButton.pCharacter)
-                                    characterButton.ForceSelect(player_number, select: false, animate: true, force: true);
-                                else if (!characterButton.IsSelectedBy(PlayerNumber.P1) && !__instance.IsCoop())
-                                    characterButton.Clear();
-                            if (hasSelectedCharacter)
-                            {
-                                var characterButton = __instance.GetCharacterButton(pCharacter);
-                                if (!characterButton.IsSelectedBy(player_number))
-                                    characterButton.ForceSelect(player_number, select: true);
-                            }
-                        }
-                    }
-                    else
-                    {
-                        var previous_mode = current_mode_.Value;
-                        current_mode_.Value = mode;
-                        for (var i = 0; i < character_panels_.Length; i++)
-                        {
-                            var characterPanel = character_panels_[i];
-                            characterPanel.Reset();
-                        }
-                        if (__instance.pIsShowing && CharacterSelect.Mode.Slave == previous_mode)
-                        {
-                            traverse.Method("ClearAllSelections").GetValue();
-                            __instance.ExitButtonPressed();
-                            return false;
-                        }
-                    }
-                    if (__instance.pIsShowing)
-                    {
-                        traverse.Method("ClearExtraHighlights").GetValue();
-                        traverse.Method("SetupHighlights", new[] { typeof(bool) }, new object[] { true }).GetValue();
-                    }
-                    var active_players = GetActivePlayers(active_capsule_.Value);
-                    var cure_fatigue_parent_gos_ = cure_fatigue_parent_go_.GetChildren().ToArray();
-                    for (var player_index = 0; player_index < MorePlayersMod.MAX_PLAYERS; player_index++)
+
+                    var active_players = Players.GetActivePlayers();
+                    for (int player_index = 0; player_index < MorePlayersMod.MAX_PLAYERS; player_index++)
                     {
                         var player_number = player_index.ToPlayerNumber();
                         var player_active = ((int)player_number & active_players) != 0;
+
+                        // Update panel
                         var panel = character_panels_[player_index];
                         var panel_active = panel.gameObject.activeSelf;
-                        cure_fatigue_parent_gos_[player_index].SetActive(player_active);
                         if (player_active != panel_active)
                         {
                             panel.Reset();
                             panel.Show(player_active);
-                            panel.ShowJoinText(player_index < 2 && !player_active);
-                            if (player_active && !__instance.HasPlayerSelected(player_number)) // player just joined
+                            panel.ShowJoinText(player_number == PlayerNumber.P2 && !player_active);
+                            if (player_active && !__instance.HasPlayerSelected(player_number) && __instance.IsPlayerLocal(player_number)) // player just joined
                             {
-                                foreach (var characterButton in buttons_)
-                                {
-                                    if (!characterButton.IsSelected())
-                                    {
-                                        // force focus on first not selected character
-                                        setPlayerFocus.GetValue(player_number, characterButton.GetUIElement());
-                                    }
-                                }
+                                traverse.Method("FindAndSetPlayerFocus", new[] { typeof(PlayerNumber), typeof(bool) },
+                                    new object[] { player_number, !__instance.IsJoystick(player_number) }).GetValue();
                             }
                         }
+                        if (player_active)
+                        {
+                            foreach (var characterButton in buttons_)
+                            {
+                                if (active_capsule.pPlayers[player_index].pCharacter == characterButton.pCharacter && !characterButton.IsSelectedBy(player_number))
+                                    characterButton.ForceSelect(player_number, select: true, animate: true, force: true);
+                                else if (active_capsule.pPlayers[player_index].pCharacter != characterButton.pCharacter && characterButton.IsSelectedBy(player_number))
+                                    characterButton.ForceSelect(player_number, select: false, animate: true, force: true);
+                            }
+                        }
+
+                        // Update fatigue objects
+                        cure_fatigue_parent_gos_[player_index].SetActive(player_active);
                     }
-                    if (CharacterSelect.Mode.MasterOnlineCoop == current_mode_.Value)
+
+                    if (CharacterSelect.Mode.MasterOnlineCoop == mode)
                         traverse.Method("UpdatePlayerStatus", new[] { typeof(bool) }, new object[] { __instance.pIsShowing }).GetValue();
                     traverse.Method("RefreshPlayButton").GetValue();
                     __instance.LockMenu(is_locked: false);
@@ -412,56 +414,53 @@ namespace MorePlayers.Patch
                         return false;
                     }
 
-                    foreach (var player in active_capsule_.pPlayers)
+                    for (var player_index = 0; player_index < active_capsule_.pPlayers.Count; player_index++)
                     {
-                        var playerLocalNumber = player.pLocalNumberOnOwner;
-                        var playerIndex = (int)playerLocalNumber;
-                        var playerNumber = playerIndex.ToPlayerNumber();
+                        var playerLocalNumber = PlayerManager.sSingleton.GetPlayerLocalNumber(player_index);
+                        if (playerLocalNumber >= PlayerLocalNumber.NotLocal)
+                            continue;
+                        var player_number = Players.GetPlayerNumber(player_index);
                         var uIKeymapDiff = LocalUserManager.sSingleton.GetUIKeymapDiff(playerLocalNumber);
                         if (uIKeymapDiff.CheckButton(UserUIActionEnum.CancelButton, InputButtonDiff.JustReleased) &&
-                            !Cooldown.PlayerCoolingDown(playerLocalNumber, Cooldown.Action.UICancel) &&
+                            !CooldownUtility.CoolingDown("UICancel") &&
                             (!is_endless_menu_ || (!endless_description_panel_.pIsOpen && !endless_ability_panel_.pIsOpen)))
                         {
-                            Cooldown.StartPlayerCooldown(playerLocalNumber, Cooldown.Action.UICancel);
-                            var net_player_number = current_mode_ != CharacterSelect.Mode.Slave ? playerNumber : PlayerNumber.P2; // issue here with network players
-                            if (__instance.HasPlayerSelected(net_player_number))
+                            CooldownUtility.StartUICancelCooldown();
+                            if (__instance.HasPlayerSelected(player_number))
                             {
-                                var characterButton = __instance.GetCharacterButton(__instance.GetPlayerSelection(net_player_number));
-                                setPlayerFocus.GetValue(net_player_number, characterButton.GetUIElement());
-                                characterButton.Select(net_player_number);
+                                var characterButton = __instance.GetCharacterButton(__instance.GetPlayerSelection(player_number));
+                                setPlayerFocus.GetValue(player_number, characterButton.GetUIElement());
+                                characterButton.Select(player_number);
                             }
-                            else if (net_player_number == PlayerNumber.P1 || current_mode_ == CharacterSelect.Mode.Slave)
+                            else if (player_number == PlayerNumber.P1 || current_mode_ == CharacterSelect.Mode.Slave)
                             {
                                 __instance.ExitButtonPressed();
                                 __result = false;
                                 return false;
                             }
                             // remove side user only if it is not the first player and the latest side user
-                            else if (playerLocalNumber > PlayerLocalNumber.Local1 && playerIndex == LocalUserManager.sSingleton.pSideUsers.Count)
+                            else if (playerLocalNumber > PlayerLocalNumber.Local1 && player_index == LocalUserManager.sSingleton.pSideUsers.Count)
                             {
-                                LocalUserManager.sSingleton.RemoveSideUser(LocalUserManager.sSingleton.pSideUsers[playerIndex - 1]);
+                                LocalUserManager.sSingleton.RemoveSideUser(LocalUserManager.sSingleton.GetLocalUser(playerLocalNumber));
                             }
                         }
-                        else if ((player.pLocalNumberOnOwner == PlayerLocalNumber.Local1 && LobbyManager.sSingleton.pIsMaster) ||
-                                 (player.pLocalNumberOnOwner == PlayerLocalNumber.Local2 && current_mode_ == CharacterSelect.Mode.MasterLocalCoop))
+                        else if (uIKeymapDiff.CheckButton(UserUIActionEnum.ResetAbilities, InputButtonDiff.JustReleased))
                         {
-                            if (uIKeymapDiff.CheckButton(UserUIActionEnum.ResetAbilities, InputButtonDiff.JustReleased))
+                            var characterButton = cure_fatigue_target_[player_index];
+                            if (player_in_transaction_.Value == PlayerNumber.None && characterButton != null && hasEgg && __instance.HasCureFatigueOption() &&
+                                ProfileManager.sSingleton.HasFatigue(characterButton.pCharacter))
                             {
-                                var characterButton = cure_fatigue_target_[playerIndex];
-                                if (player_in_transaction_.Value == PlayerNumber.None && characterButton != null && hasEgg && __instance.HasCureFatigueOption() &&
-                                    ProfileManager.sSingleton.HasFatigue(characterButton.pCharacter))
-                                {
-                                    string text = string.Format(cure_fatigue_text_.pText,
-                                        Castle.sSingleton.pLocalizedTextBank.GetCharacterLocalizedText(cure_fatigue_target_[playerIndex].pCharacter).pText);
-                                    player_in_transaction_.Value = playerNumber;
-                                    ConfirmationPopUp.sSingleton.QueueMessage(PlayerLocalNumber.Local1, text, ConfirmationPopUp.Result.Accept,
-                                        ConfirmationPopUp.Result.Accept | ConfirmationPopUp.Result.Cancel,
-                                        result => cureFatigue.GetValue(result));
-                                }
+                                string text = string.Format(cure_fatigue_text_.pText,
+                                    Castle.sSingleton.pLocalizedTextBank.GetCharacterLocalizedText(cure_fatigue_target_[player_index].pCharacter).pText);
+                                player_in_transaction_.Value = player_number;
+                                ConfirmationPopUp.sSingleton.QueueMessage(PlayerLocalNumber.Local1, text, ConfirmationPopUp.Result.Accept,
+                                    ConfirmationPopUp.Result.Accept | ConfirmationPopUp.Result.Cancel,
+                                    result => cureFatigue.GetValue(result));
                             }
                         }
                         ui_tab_managers_[tab_index_].HandleTabInputs(uIKeymapDiff, playerLocalNumber);
                     }
+                    traverse.Method("ClearExtraHighlights").GetValue();
                     __result = true;
                     return false;
                 }
@@ -480,17 +479,15 @@ namespace MorePlayers.Patch
             {
                 try
                 {
-                    MorePlayersMod.PublicLogger.LogInfo("ClearSecondPlayerSelectedButtons");
                     var traverse = Traverse.Create(__instance);
-                    var active_capsule_ = traverse.Field<PlayersCapsule>("active_capsule_").Value;
                     var buttons_ = traverse.Field<CharacterButton[]>("buttons_").Value;
 
-                    var active_players = GetActivePlayers(active_capsule_);
+                    var active_players = Players.GetActivePlayers();
                     foreach (var characterButton in buttons_)
                     {
                         var button = Traverse.Create(characterButton);
                         var selectedBy = button.Field<PlayerNumber>("selected_").Value;
-                        if (selectedBy > PlayerNumber.P1 && ((int)selectedBy & active_players) == 0)
+                        if (selectedBy > PlayerNumber.None && ((int)selectedBy & active_players) == 0)
                             characterButton.UnSelect();
                     }
                     return false;
@@ -511,23 +508,18 @@ namespace MorePlayers.Patch
                 try
                 {
                     var traverse = Traverse.Create(__instance);
-                    var active_capsule_ = traverse.Field<PlayersCapsule>("active_capsule_").Value;
                     var buttons_ = traverse.Field<CharacterButton[]>("buttons_").Value;
 
-                    var active_players = GetActivePlayers(active_capsule_);
+                    var active_players = Players.GetActivePlayers();
                     foreach (var characterButton in buttons_)
                     {
                         var button = Traverse.Create(characterButton);
                         var selectedBy = button.Field<PlayerNumber>("selected_").Value;
-                        if (selectedBy > PlayerNumber.P1 && ((int)selectedBy & active_players) == 0)
+                        if (selectedBy > PlayerNumber.None && ((int)selectedBy & active_players) == 0)
                             characterButton.ForceSelect(selectedBy, select: false, animate: false);
                         var highlightedBy = button.Field<PlayerNumber>("highlighted_").Value;
-                        for (var player_index = 1; player_index < MorePlayersMod.MAX_PLAYERS; player_index++)
-                        {
-                            var player_number = player_index.ToPlayerNumber();
-                            if (((int)player_number & active_players) == 0 && ((int)player_number & (int)highlightedBy) != 0)
-                                characterButton.ForceHighlight(player_number, highlight: false);
-                        }
+                        if (highlightedBy > PlayerNumber.None && ((int)highlightedBy & active_players) == 0)
+                            characterButton.ForceHighlight(highlightedBy, highlight: false);
                     }
                     return false;
                 }
@@ -556,15 +548,6 @@ namespace MorePlayers.Patch
                     return true;
                 }
             }
-        }
-
-        private static int GetActivePlayers(PlayersCapsule active_capsule)
-        {
-            var active_players = 0;
-            if (active_capsule != null)
-                foreach (var player in active_capsule.pPlayers)
-                    active_players |= (int)((int)player.pLocalNumberOnOwner).ToPlayerNumber();
-            return active_players;
         }
 
         private static void SetPlayerText(Transform transform, string text, int playerIndex)

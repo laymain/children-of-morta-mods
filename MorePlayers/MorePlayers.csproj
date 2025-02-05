@@ -36,6 +36,7 @@
         <Compile Include="Patch\CharacterButtonPatch.cs"/>
         <Compile Include="Patch\CharacterSelectPatch.cs"/>
         <Compile Include="Patch\GamblerPanelPatch.cs" />
+        <Compile Include="Patch\GameManagerCharacterSelectMenuVisibleStatePatch.cs" />
         <Compile Include="Patch\ItemComparisonPanelPatch.cs" />
         <Compile Include="Patch\LocalizedTextUtilityPatch.cs" />
         <Compile Include="Patch\LootStaticDataContainerPatch.cs"/>
@@ -50,7 +51,7 @@
         <Compile Include="Patch\UIStaticDataContainerPatch.cs"/>
         <Compile Include="Properties\AssemblyInfo.cs"/>
         <Compile Include="Resource\MorePlayersResources.cs"/>
-        <Compile Include="Utility\Cooldown.cs" />
+        <Compile Include="Utility\Players.cs" />
     </ItemGroup>
     <ItemGroup>
         <EmbeddedResource Include="Assets\cursor_P3.png"/>
