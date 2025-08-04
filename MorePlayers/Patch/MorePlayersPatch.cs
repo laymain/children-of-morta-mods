@@ -1,9 +1,6 @@
-﻿#region
-
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using Altar;
 using HarmonyLib;
 using UnityEngine;
 using Zyklus;
@@ -13,11 +10,7 @@ using Zyklus.LevelGeneration.Players;
 using Zyklus.Managers;
 using Zyklus.Network;
 using Zyklus.Player;
-using Zyklus.Rune;
 using Zyklus.UI;
-using Zyklus.UI.CharacterSelectMenu;
-
-#endregion
 
 namespace MorePlayers.Patch
 {
@@ -213,6 +206,7 @@ namespace MorePlayers.Patch
             }
         }
 
+
         [HarmonyPatch(typeof(GameSettings), nameof(GameSettings.pMaxSideUsersCount), MethodType.Getter)]
         private static class GameSettingsMaxSideUsersCount
         {
@@ -222,7 +216,5 @@ namespace MorePlayers.Patch
                 return false;
             }
         }
-
-
     }
 }

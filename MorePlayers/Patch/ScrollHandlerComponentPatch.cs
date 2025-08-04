@@ -23,8 +23,15 @@ namespace MorePlayers.Patch
                     if (is_active_)
                     {
                         var scroll_handler_ = traverse.Field<UIScrollHandler>("UIScrollHandler").Value;
-                        for (var i = 0; i < MorePlayersMod.MAX_PLAYERS; i++)
-                            scroll_handler_.MoveForAxis(LocalUserManager.sSingleton.GetCurrentUIKeymapState((PlayerLocalNumber)i).pScroll);
+                        if (scroll_handler_ != null)
+                        {
+                            for (var i = 0; i < MorePlayersMod.MAX_PLAYERS; i++)
+                            {
+                                var keymapState = LocalUserManager.sSingleton.GetCurrentUIKeymapState((PlayerLocalNumber)i);
+                                if (keymapState != null)
+                                    scroll_handler_.MoveForAxis(keymapState.pScroll);
+                            }
+                        }
                     }
 
                     return false;
