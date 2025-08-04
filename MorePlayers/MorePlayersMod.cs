@@ -15,7 +15,7 @@ namespace MorePlayers
     {
         private const string Id = "com.laymain.childrenofmorta.mods.moreplayers";
         public const string Name = "MorePlayers";
-        public const string Version = "0.0.2";
+        public const string Version = "0.0.3";
         public const string Author = "Laymain";
 
         public const int MAX_PLAYERS = 4;

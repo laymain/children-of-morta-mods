@@ -15,6 +15,7 @@
         <FileAlignment>512</FileAlignment>
         <TargetFramework>net46</TargetFramework>
         <Nullable>disable</Nullable>
+        <LangVersion>7.2</LangVersion>
     </PropertyGroup>
     <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
         <PlatformTarget>AnyCPU</PlatformTarget>
