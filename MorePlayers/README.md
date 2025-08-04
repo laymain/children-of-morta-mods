@@ -4,13 +4,27 @@ This mod allows more players to play (up to 4) while adapting game's difficulty.
 
 ### Installation
 
-* Install MelonLoader by following the official [Automated Installation](https://melonwiki.xyz/#/README?id=automated-installation) guide
-* Run the game once to ensure MelonLoader is installed, then stop it
-* Download the latest release of this mod on [GitHub](https://github.com/laymain/ship-of-fools-mods/releases)
-  or [NexusMods](https://www.nexusmods.com//mods/1&game_id=5178)
-* Copy `SkipVideos.dll` file into the `<Ship_of_Fools_Root_folder>\Mods` folder.
+* Download [BepInEx_win_x64_5.4.23.3.zip﻿](https://github.com/BepInEx/BepInEx/releases/download/v5.4.23.3/BepInEx_linux_x64_5.4.23.3.zip) and extract its content into the Children of Morta root folder.
+* Download the latest release of this mod [here](https://www.nexusmods.com/childrenofmorta/mods/2) or on GitHub
+* Extract MorePlayers.zip content into the Children of Morta root folder.
+* Your Children of Morta root folder should approximately look like this:
+```
+﻿ChildrenOfMorta
+│ .doorstop_version
+│ doorstop_config.ini
+│ ChildrenOfMorta.exe
+│ winhttp.dll
+└─BepInEx
+  ├─core
+  │   0Harmony.dll
+  │   BepInEx.dll
+  │   ...
+  └─plugins
+    └─laymain-MorePlayers
+        MorePlayers.dll
+```
 * Start the game and enjoy this mod.
 
 ### Bug report
 
-Please report any bug on [GitHub](https://github.com/laymain/ship-of-fools-mods/issues) or reach me on the [official Ship of Fools discord](https://discord.gg/gSnbGNheRk).
+Please report any bug on [GitHub](https://github.com/laymain/children-of-morta-mods/issues) or reach me on the [official 11 bit studios discord](http://discord.gg/11bitstudios).

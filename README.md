@@ -1,9 +1,10 @@
-## Ship of Fools mods
+## Childen of Morta mods
 
 * [MorePlayers](MorePlayers/README.md)
+* [SkipVideos](SkipVideos/)
 
 ## How to compile
 
-* Make sure that you have Ship of Fools installed with [MelonLoader](https://melonwiki.xyz/) ([instructions](https://melonwiki.xyz/#/README?id=installation-on-il2cpp-games))
+* Make sure that you have Children of Morta installed with [BepInEx](https://github.com/BepInEx/BepInEx/)
 * Copy the `UserPaths.props.template` file to `UserPaths.props`
 * Edit the `ChildrenOfMortaRootPath` in `UserPaths.props`
